@@ -1,0 +1,867 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RJOT/TAK - Takeoff Performance</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0e17;
+    --bg-secondary: #111827;
+    --bg-card: #151d2e;
+    --bg-card-alt: #1a2338;
+    --border: #1e2d4a;
+    --border-highlight: #2563eb;
+    --text-primary: #e2e8f0;
+    --text-secondary: #8899b4;
+    --text-dim: #4a5a78;
+    --accent-blue: #3b82f6;
+    --accent-cyan: #06b6d4;
+    --accent-green: #22c55e;
+    --accent-amber: #f59e0b;
+    --accent-red: #ef4444;
+    --accent-purple: #a78bfa;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .efb-container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+
+  /* ── Header Bar ── */
+  .header-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 12px;
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .airline-logo {
+    width: 42px;
+    height: 42px;
+    background: linear-gradient(135deg, #dc2626, #991b1b);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 14px;
+    color: white;
+    letter-spacing: 1px;
+  }
+
+  .header-title {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .header-title h1 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: 1px;
+  }
+
+  .header-title span {
+    font-size: 11px;
+    color: var(--text-secondary);
+    letter-spacing: 0.5px;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .header-badge {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .badge-special {
+    background: rgba(245, 158, 11, 0.15);
+    color: var(--accent-amber);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+  }
+
+  .header-time {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-align: right;
+    line-height: 1.5;
+  }
+
+  /* ── Info Strip ── */
+  .info-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .info-cell {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .info-cell .label {
+    font-size: 9px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+  }
+
+  .info-cell .value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .info-cell .value.highlight-cyan { color: var(--accent-cyan); }
+  .info-cell .value.highlight-amber { color: var(--accent-amber); }
+  .info-cell .value.highlight-green { color: var(--accent-green); }
+
+  /* ── Runway Tab System ── */
+  .rwy-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 0;
+  }
+
+  .rwy-tab {
+    padding: 10px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dim);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+    position: relative;
+  }
+
+  .rwy-tab:hover { color: var(--text-secondary); background: var(--bg-card); }
+
+  .rwy-tab.active {
+    color: var(--accent-cyan);
+    background: var(--bg-card);
+    border-color: var(--border-highlight);
+    border-bottom-color: var(--bg-card);
+  }
+
+  .rwy-tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--bg-card);
+  }
+
+  .rwy-tab .elev {
+    font-size: 9px;
+    color: var(--text-dim);
+    margin-left: 6px;
+    font-weight: 400;
+  }
+
+  /* ── Performance Table Panel ── */
+  .perf-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-top-color: var(--border-highlight);
+    border-radius: 0 8px 12px 12px;
+    padding: 16px;
+    display: none;
+    animation: fadeIn 0.25s ease;
+  }
+
+  .perf-panel.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── Wind Group ── */
+  .wind-group {
+    margin-bottom: 16px;
+  }
+
+  .wind-group:last-child { margin-bottom: 0; }
+
+  .wind-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(30, 45, 74, 0.6);
+  }
+
+  .wind-icon {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+
+  .wind-icon.calm {
+    background: rgba(34, 197, 94, 0.12);
+    color: var(--accent-green);
+  }
+
+  .wind-icon.tailwind {
+    background: rgba(239, 68, 68, 0.12);
+    color: var(--accent-red);
+  }
+
+  .wind-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.5px;
+  }
+
+  /* ── Data Table ── */
+  .perf-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 2px;
+  }
+
+  .perf-table thead th {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    padding: 6px 10px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .perf-table thead th:first-child { text-align: left; }
+
+  .perf-table tbody tr {
+    background: var(--bg-card-alt);
+    border-radius: 6px;
+    transition: background 0.15s;
+  }
+
+  .perf-table tbody tr:hover {
+    background: rgba(37, 99, 235, 0.08);
+  }
+
+  .perf-table tbody tr.opt-row { }
+
+  .perf-table tbody td {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 10px;
+    text-align: center;
+    border-top: 1px solid transparent;
+    border-bottom: 1px solid transparent;
+  }
+
+  .perf-table tbody td:first-child {
+    text-align: left;
+    border-radius: 6px 0 0 6px;
+  }
+
+  .perf-table tbody td:last-child {
+    border-radius: 0 6px 6px 0;
+  }
+
+  /* Conf Badge */
+  .conf-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+  }
+
+  .conf-opt {
+    background: rgba(6, 182, 212, 0.15);
+    color: var(--accent-cyan);
+    border: 1px solid rgba(6, 182, 212, 0.25);
+  }
+
+  .conf-alt {
+    background: rgba(167, 139, 250, 0.12);
+    color: var(--accent-purple);
+    border: 1px solid rgba(167, 139, 250, 0.2);
+  }
+
+  .conf-std {
+    background: rgba(136, 153, 180, 0.1);
+    color: var(--text-secondary);
+    border: 1px solid rgba(136, 153, 180, 0.15);
+  }
+
+  /* Thrust Rating */
+  .thrust-cell {
+    font-weight: 600;
+    font-size: 11px;
+  }
+
+  /* MTOW cell */
+  .mtow-val {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--accent-cyan);
+  }
+
+  .opt-row .mtow-val {
+    color: var(--accent-green);
+  }
+
+  /* LIM badge */
+  .lim-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 9px;
+    font-weight: 700;
+    background: rgba(245, 158, 11, 0.12);
+    color: var(--accent-amber);
+    border: 1px solid rgba(245, 158, 11, 0.2);
+    letter-spacing: 0.5px;
+  }
+
+  /* V-speed cells */
+  .v-speed { color: var(--text-primary); font-weight: 600; }
+
+  /* N1 cell */
+  .n1-val { color: var(--accent-amber); font-weight: 600; }
+
+  /* Runway required */
+  .rwy-req {
+    font-size: 12px;
+    position: relative;
+  }
+
+  .rwy-req .req-val { color: var(--text-primary); font-weight: 600; }
+  .rwy-req .avl-val { color: var(--text-dim); font-size: 10px; }
+
+  .rwy-bar-wrap {
+    width: 100%;
+    height: 4px;
+    background: rgba(30, 45, 74, 0.6);
+    border-radius: 2px;
+    margin-top: 4px;
+    overflow: hidden;
+  }
+
+  .rwy-bar {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  .rwy-bar.ok { background: var(--accent-green); }
+  .rwy-bar.caution { background: var(--accent-amber); }
+  .rwy-bar.warning { background: var(--accent-red); }
+
+  /* ── Remarks ── */
+  .remarks-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-top: 12px;
+  }
+
+  .remarks-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--accent-amber);
+    letter-spacing: 1.5px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .remarks-list {
+    list-style: none;
+  }
+
+  .remarks-list li {
+    font-size: 11px;
+    color: var(--text-secondary);
+    padding: 4px 0;
+    padding-left: 12px;
+    position: relative;
+    line-height: 1.5;
+  }
+
+  .remarks-list li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--text-dim);
+  }
+
+  .remarks-list li strong {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  /* ── Footer ── */
+  .efb-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    padding: 8px 4px;
+    font-size: 9px;
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.5px;
+  }
+
+  .status-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent-green);
+    margin-right: 4px;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ── Max Struct indicator ── */
+  .max-struct {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: rgba(239, 68, 68, 0.06);
+    border: 1px solid rgba(239, 68, 68, 0.15);
+    border-radius: 6px;
+    margin-bottom: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+  }
+
+  .max-struct .ms-label { color: var(--text-dim); font-weight: 500; }
+  .max-struct .ms-value { color: var(--accent-red); font-weight: 700; font-size: 13px; }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .efb-container { padding: 8px; }
+    .perf-table { font-size: 11px; }
+    .perf-table tbody td { padding: 7px 6px; font-size: 11px; }
+    .perf-table thead th { font-size: 8px; padding: 4px 6px; }
+    .mtow-val { font-size: 12px; }
+    .rwy-tab { padding: 8px 12px; font-size: 10px; }
+    .info-strip { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="efb-container">
+
+  <!-- Header -->
+  <div class="header-bar">
+    <div class="header-left">
+      <div class="airline-logo">JAL</div>
+      <div class="header-title">
+        <h1>RJOT / TAK</h1>
+        <span>TAKAMATSU — Takeoff Performance</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="header-badge badge-special">⚠ SPECIAL</span>
+      <div class="header-time">
+        18 FEB 2026<br>
+        JAL0476 / JA340J
+      </div>
+    </div>
+  </div>
+
+  <!-- Info Strip -->
+  <div class="info-strip">
+    <div class="info-cell">
+      <span class="label">Aircraft</span>
+      <span class="value">B737-800(W)</span>
+    </div>
+    <div class="info-cell">
+      <span class="label">Config</span>
+      <span class="value highlight-cyan">7B24K</span>
+    </div>
+    <div class="info-cell">
+      <span class="label">OAT</span>
+      <span class="value highlight-amber">+30°C</span>
+    </div>
+    <div class="info-cell">
+      <span class="label">QNH</span>
+      <span class="value">30.05</span>
+    </div>
+    <div class="info-cell">
+      <span class="label">Condition</span>
+      <span class="value highlight-green">DRY</span>
+    </div>
+    <div class="info-cell">
+      <span class="label">Anti-Ice</span>
+      <span class="value">OFF</span>
+    </div>
+    <div class="info-cell">
+      <span class="label">Units</span>
+      <span class="value">LBS</span>
+    </div>
+  </div>
+
+  <!-- Max Structural TOW -->
+  <div class="max-struct">
+    <span class="ms-label">MAX STRUCTURAL T/O WEIGHT</span>
+    <span class="ms-value">174,200 LBS</span>
+  </div>
+
+  <!-- Runway Tabs -->
+  <div class="rwy-tabs">
+    <div class="rwy-tab active" onclick="showPanel('rwy26')">RWY 26 <span class="elev">607'</span></div>
+    <div class="rwy-tab" onclick="showPanel('rwy08')">RWY 08 <span class="elev">603'</span></div>
+    <div class="rwy-tab" onclick="showPanel('rwy08t4')">RWY 08 / INT T4 <span class="elev">6364'</span></div>
+  </div>
+
+  <!-- RWY 26 -->
+  <div class="perf-panel active" id="rwy26">
+    <!-- CALM -->
+    <div class="wind-group">
+      <div class="wind-header">
+        <div class="wind-icon calm">☌</div>
+        <span class="wind-label">CALM</span>
+      </div>
+      <table class="perf-table">
+        <thead>
+          <tr>
+            <th>CONF</th><th>THRUST</th><th>MTOW</th><th>LIM</th><th>V1</th><th>VR</th><th>V2</th><th>N1 %</th><th>RQD / AVL</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="opt-row">
+            <td><span class="conf-badge conf-opt">OPT</span></td>
+            <td class="thrust-cell">TO-5</td>
+            <td><span class="mtow-val">148,015</span></td>
+            <td><span class="lim-badge">OBS</span></td>
+            <td class="v-speed">147</td>
+            <td class="v-speed">151</td>
+            <td class="v-speed">157</td>
+            <td class="n1-val">96.1</td>
+            <td class="rwy-req">
+              <span class="req-val">7,647</span> <span class="avl-val">/ 8,203</span>
+              <div class="rwy-bar-wrap"><div class="rwy-bar ok" style="width:93.2%"></div></div>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="conf-badge conf-alt">ALT</span></td>
+            <td class="thrust-cell">TO-15</td>
+            <td><span class="mtow-val">142,728</span></td>
+            <td><span class="lim-badge">OBS</span></td>
+            <td class="v-speed">139</td>
+            <td class="v-speed">142</td>
+            <td class="v-speed">148</td>
+            <td class="n1-val">96.1</td>
+            <td class="rwy-req">
+              <span class="req-val">6,745</span> <span class="avl-val">/ 8,203</span>
+              <div class="rwy-bar-wrap"><div class="rwy-bar ok" style="width:82.2%"></div></div>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="conf-badge conf-std">STD</span></td>
+            <td class="thrust-cell">TO1-5</td>
+            <td><span class="mtow-val">140,267</span></td>
+            <td><span class="lim-badge">OBS</span></td>
+            <td class="v-speed">144</td>
+            <td class="v-speed">148</td>
+            <td class="v-speed">153</td>
+            <td class="n1-val">93.9</td>
+            <td class="rwy-req">
+              <span class="req-val">7,331</span> <span class="avl-val">/ 8,203</span>
+              <div class="rwy-bar-wrap"><div class="rwy-bar ok" style="width:89.4%"></div></div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- TL10 -->
+    <div class="wind-group">
+      <div class="wind-header">
+        <div class="wind-icon tailwind">↗</div>
+        <span class="wind-label">TAILWIND 10 KT</span>
+      </div>
+      <table class="perf-table">
+        <thead>
+          <tr>
+            <th>CONF</th><th>THRUST</th><th>MTOW</th><th>LIM</th><th>V1</th><th>VR</th><th>V2</th><th>N1 %</th><th>RQD / AVL</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="opt-row">
+            <td><span class="conf-badge conf-opt">OPT</span></td>
+            <td class="thrust-cell">TO-5</td>
+            <td><span class="mtow-val">141,816</span></td>
+            <td><span class="lim-badge">OBS</span></td>
+            <td class="v-speed">142</td>
+            <td class="v-speed">148</td>
+            <td class="v-speed">154</td>
+            <td class="n1-val">96.1</td>
+            <td class="rwy-req">
+              <span class="req-val">8,063</span> <span class="avl-val">/ 8,203</span>
+              <div class="rwy-bar-wrap"><div class="rwy-bar caution" style="width:98.3%"></div></div>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="conf-badge conf-alt">ALT</span></td>
+            <td class="thrust-cell">TO-15</td>
+            <td><span class="mtow-val">137,182</span></td>
+            <td><span class="lim-badge">OBS</span></td>
+            <td class="v-speed">134</td>
+            <td class="v-speed">139</td>
+            <td class="v-speed">145</td>
+            <td class="n1-val">96.1</td>
+            <td class="rwy-req">
+              <span class="req-val">7,184</span> <span class="avl-val">/ 8,203</span>
+              <div class="rwy-bar-wrap"><div class="rwy-bar ok" style="width:87.6%"></div></div>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="conf-badge conf-std">STD</span></td>
+            <td class="thrust-cell">TO1-5</td>
+            <td><span class="mtow-val">134,456</span></td>
+            <td><span class="lim-badge">OBS</span></td>
+            <td class="v-speed">139</td>
+            <td class="v-speed">144</td>
+            <td class="v-speed">150</td>
+            <td class="n1-val">93.9</td>
+            <td class="rwy-req">
+              <span class="req-val">7,745</span> <span class="avl-val">/ 8,203</span>
+              <div class="rwy-bar-wrap"><div class="rwy-bar caution" style="width:94.4%"></div></div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- RWY 08 -->
+  <div class="perf-panel" id="rwy08">
+    <div class="wind-group">
+      <div class="wind-header">
+        <div class="wind-icon tailwind">↗</div>
+        <span class="wind-label">TAILWIND 10 KT</span>
+      </div>
+      <table class="perf-table">
+        <thead>
+          <tr>
+            <th>CONF</th><th>THRUST</th><th>MTOW</th><th>LIM</th><th>V1</th><th>VR</th><th>V2</th><th>N1 %</th><th>RQD / AVL</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="opt-row">
+            <td><span class="conf-badge conf-opt">OPT</span></td>
+            <td class="thrust-cell">TO-15</td>
+            <td><span class="mtow-val">147,612</span></td>
+            <td><span class="lim-badge">OBS</span></td>
+            <td class="v-speed">132</td>
+            <td class="v-speed">134</td>
+            <td class="v-speed">141</td>
+            <td class="n1-val">96.1</td>
+            <td class="rwy-req">
+              <span class="req-val">7,349</span> <span class="avl-val">/ 8,203</span>
+              <div class="rwy-bar-wrap"><div class="rwy-bar ok" style="width:89.6%"></div></div>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="conf-badge conf-alt">ALT</span></td>
+            <td class="thrust-cell">TO-5</td>
+            <td><span class="mtow-val">146,487</span></td>
+            <td><span class="lim-badge">OBS</span></td>
+            <td class="v-speed">137</td>
+            <td class="v-speed">140</td>
+            <td class="v-speed">146</td>
+            <td class="n1-val">96.1</td>
+            <td class="rwy-req">
+              <span class="req-val">7,694</span> <span class="avl-val">/ 8,203</span>
+              <div class="rwy-bar-wrap"><div class="rwy-bar ok" style="width:93.8%"></div></div>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="conf-badge conf-std">STD</span></td>
+            <td class="thrust-cell">TO1-5</td>
+            <td><span class="mtow-val">140,297</span></td>
+            <td><span class="lim-badge">OBS</span></td>
+            <td class="v-speed">135</td>
+            <td class="v-speed">137</td>
+            <td class="v-speed">143</td>
+            <td class="n1-val">93.9</td>
+            <td class="rwy-req">
+              <span class="req-val">7,597</span> <span class="avl-val">/ 8,203</span>
+              <div class="rwy-bar-wrap"><div class="rwy-bar ok" style="width:92.6%"></div></div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- RWY 08 / INT T4 -->
+  <div class="perf-panel" id="rwy08t4">
+    <div class="wind-group">
+      <div class="wind-header">
+        <div class="wind-icon calm">☌</div>
+        <span class="wind-label">CALM</span>
+      </div>
+      <table class="perf-table">
+        <thead>
+          <tr>
+            <th>CONF</th><th>THRUST</th><th>MTOW</th><th>LIM</th><th>V1</th><th>VR</th><th>V2</th><th>N1 %</th><th>RQD / AVL</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="opt-row">
+            <td><span class="conf-badge conf-opt">OPT</span></td>
+            <td class="thrust-cell">TO-15</td>
+            <td><span class="mtow-val">142,463</span></td>
+            <td><span class="lim-badge">OBS</span></td>
+            <td class="v-speed">130</td>
+            <td class="v-speed">132</td>
+            <td class="v-speed">139</td>
+            <td class="n1-val">96.1</td>
+            <td class="rwy-req">
+              <span class="req-val">5,917</span> <span class="avl-val">/ 6,364</span>
+              <div class="rwy-bar-wrap"><div class="rwy-bar caution" style="width:93.0%"></div></div>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="conf-badge conf-alt">ALT</span></td>
+            <td class="thrust-cell">TO-5</td>
+            <td><span class="mtow-val">140,427</span></td>
+            <td><span class="lim-badge">OBS</span></td>
+            <td class="v-speed">134</td>
+            <td class="v-speed">137</td>
+            <td class="v-speed">144</td>
+            <td class="n1-val">96.1</td>
+            <td class="rwy-req">
+              <span class="req-val">6,147</span> <span class="avl-val">/ 6,364</span>
+              <div class="rwy-bar-wrap"><div class="rwy-bar caution" style="width:96.6%"></div></div>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="conf-badge conf-std">STD</span></td>
+            <td class="thrust-cell">TO1-5</td>
+            <td><span class="mtow-val">134,858</span></td>
+            <td><span class="lim-badge">OBS</span></td>
+            <td class="v-speed">133</td>
+            <td class="v-speed">134</td>
+            <td class="v-speed">141</td>
+            <td class="n1-val">93.9</td>
+            <td class="rwy-req">
+              <span class="req-val">6,082</span> <span class="avl-val">/ 6,364</span>
+              <div class="rwy-bar-wrap"><div class="rwy-bar caution" style="width:95.6%"></div></div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Remarks -->
+  <div class="remarks-panel">
+    <div class="remarks-title">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      REMARKS
+    </div>
+    <ul class="remarks-list">
+      <li><strong>MAX STRUCT T/O WGT:</strong> 174,200 LBS</li>
+      <li><strong>RWY 08 (TL10) / T4 (CALM):</strong> TO-15 provides higher MTOW than TO-5 due to V-speeds</li>
+      <li>All calculations based on <strong>OBS</strong> limits</li>
+    </ul>
+  </div>
+
+  <!-- Footer -->
+  <div class="efb-footer">
+    <span><span class="status-dot"></span> PERF DATA VALID</span>
+    <span>10-9W · B737-800(W) · 18FEB26</span>
+  </div>
+
+</div>
+
+<script>
+function showPanel(id) {
+  document.querySelectorAll('.perf-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.rwy-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  
+  const tabs = document.querySelectorAll('.rwy-tab');
+  const map = { rwy26: 0, rwy08: 1, rwy08t4: 2 };
+  tabs[map[id]].classList.add('active');
+}
+</script>
+
+</body>
+</html>
